@@ -98,19 +98,15 @@ async function clearAvdSessionState(appSession) {
   });
 }
 
+// Granted only to the Windows App origins themselves (portal and web client),
+// never to an IdP, auth popup or any other page a window ends up on.
 const ALLOWED_PERMISSIONS = [
   'camera', 'microphone', 'notifications', 'media',
   'display-capture', 'clipboard-read', 'clipboard-sanitized-write',
   'fullscreen', 'keyboardLock', 'pointerLock',
-  // Served from GeoClue via preload.js (location redirection into sessions);
-  // only for the app's own origins, see permissionAllowed().
+  // Served from GeoClue via preload.js (location redirection into sessions).
   'geolocation',
 ];
-
-// Permissions that leak something sensitive and are granted only to the
-// Windows App origins themselves, never to an IdP or other page the window
-// ends up on.
-const APP_ORIGIN_ONLY = ['geolocation'];
 
 // https origins of the given URLs (portal URL, cloud-environment presets).
 function appOrigins(urls) {
@@ -135,9 +131,10 @@ function isAppOrigin(url, origins = DEFAULT_APP_ORIGINS) {
   }
 }
 
+// Used for both permission requests and permission checks
+// (navigator.permissions.query, device labels), so the two always agree.
 function permissionAllowed(permission, requestingUrl, origins = DEFAULT_APP_ORIGINS) {
-  if (!ALLOWED_PERMISSIONS.includes(permission)) return false;
-  return !APP_ORIGIN_ONLY.includes(permission) || isAppOrigin(requestingUrl, origins);
+  return ALLOWED_PERMISSIONS.includes(permission) && isAppOrigin(requestingUrl, origins);
 }
 
 function stripCspReportOnly(headers) {

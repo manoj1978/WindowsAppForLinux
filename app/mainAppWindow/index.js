@@ -157,14 +157,25 @@ async function createMainWindow() {
   appSession = session.fromPartition(config.sessionPartition);
   appSession.setUserAgent(config.userAgent);
 
-  // The configured portal and the cloud-environment presets. Location is only
-  // given to these: an IdP or any other page the window navigates to must not
-  // read the user's location silently.
+  // The configured portal and the cloud-environment presets. Permissions (and
+  // location) are only given to these: an IdP or any other page the window
+  // navigates to must not get the camera, microphone or location silently.
   const origins = appOrigins([config.url, ...Object.values(config.cloudEnvironments)]);
 
+  // Requests and checks (navigator.permissions.query, device labels) follow
+  // the same rule: listed permissions, app origins only.
   appSession.setPermissionRequestHandler((_wc, permission, callback, details) => {
-    callback(permissionAllowed(permission, details && details.requestingUrl, origins));
+    const requestingUrl = details && details.requestingUrl;
+    const allowed = permissionAllowed(permission, requestingUrl, origins);
+    if (!allowed) {
+      let origin = '(unknown)';
+      try { origin = new URL(requestingUrl).origin; } catch { /* keep */ }
+      console.warn(`[perm] denied ${permission} for ${origin}`);
+    }
+    callback(allowed);
   });
+  appSession.setPermissionCheckHandler((_wc, permission, requestingOrigin) =>
+    permissionAllowed(permission, requestingOrigin, origins));
 
   // navigator.geolocation in portal/AVD windows is bridged here by preload.js.
   const locator = createLocator();

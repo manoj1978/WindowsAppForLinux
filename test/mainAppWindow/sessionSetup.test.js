@@ -41,14 +41,16 @@ describe('permissionAllowed', () => {
   });
 
   granted.forEach(perm => {
-    it(`grants ${perm}`, () => {
-      expect(permissionAllowed(perm)).toBe(true);
+    it(`grants ${perm} to the app origin only`, () => {
+      expect(permissionAllowed(perm, 'https://windows.cloud.microsoft/webclient/avd/x/y')).toBe(true);
+      expect(permissionAllowed(perm, 'https://login.microsoftonline.com/')).toBe(false);
+      expect(permissionAllowed(perm)).toBe(false);
     });
   });
 
   denied.forEach(perm => {
     it(`denies ${perm}`, () => {
-      expect(permissionAllowed(perm)).toBe(false);
+      expect(permissionAllowed(perm, 'https://windows.cloud.microsoft/')).toBe(false);
     });
   });
 });

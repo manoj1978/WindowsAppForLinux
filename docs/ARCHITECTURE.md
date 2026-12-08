@@ -101,9 +101,11 @@ GeoClue the page gets `POSITION_UNAVAILABLE`.
   patch the page's `navigator` directly. `nodeIntegration` stays `false`.
 - `webSecurity: true` — **must not be disabled**; the AVD web client requires
   COOP/COEP for SharedArrayBuffer.
-- Permission requests are answered from an allow-list
+- Permission requests and permission checks are answered from an allow-list
   (`camera`, `microphone`, `notifications`, `media`, `display-capture`,
-  clipboard read/sanitized-write); everything else is denied.
+  clipboard read/sanitized-write, fullscreen, keyboard/pointer lock,
+  `geolocation`), and only for the app origins (configured URL and
+  cloud-environment presets); everything else is denied and logged as `[perm]`.
 - `Content-Security-Policy-Report-Only` response headers are stripped
   (they break parts of the SSO flow).
 
