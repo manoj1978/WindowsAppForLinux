@@ -117,9 +117,21 @@ corrupt their state).
 | Environment | Behaviour |
 |---|---|
 | Flatpak | Hardware acceleration **off** by default (sandbox GPU driver issues); SwiftShader WebGL enabled. Opt back in with `WINDOWS_APP_ENABLE_GPU=1` (then VA-API decode features are on too). Wayland flags come from the electron wrapper script (`useWaylandFlags`). |
-| Native + NVIDIA | `disable-gpu-compositing`, no VA-API decode features; on Wayland forces `ozone-platform=x11` (NVIDIA proprietary + native Wayland → EGL_BAD_MATCH GPU crashes). |
+| Native + NVIDIA profile | `disable-gpu-compositing`, no VA-API decode features; on Wayland forces `ozone-platform=x11` (NVIDIA proprietary + native Wayland → EGL_BAD_MATCH GPU crashes). |
 | Native + Intel/AMD | `AcceleratedVideoDecodeLinuxGL` + `AcceleratedVideoDecodeLinuxZeroCopyGL` (VA-API decode for the RDP stream). No `ozone-platform`: Electron picks native Wayland by itself, and users can still force X11 on the CLI. |
 | Always | `SharedArrayBuffer` + `CrossOriginOpenerPolicy` features and `SharedArrayBuffer` blink feature — required by the RDP WebAssembly codec. |
+
+The NVIDIA profile is chosen by `chooseGpuProfile()` (`app/gpuProfile.js`)
+from the GPU Chromium renders on, not from "NVIDIA driver loaded": on hybrid
+AMD/Intel + NVIDIA laptops Chromium renders on the iGPU, so they stay on the
+default path (native Wayland, GPU compositing, VA-API, no relaunch). The NVIDIA
+profile applies when every DRM render node is NVIDIA
+(`/sys/class/drm/renderD*/device/driver`), when PRIME offload is requested
+(`__NV_PRIME_RENDER_OFFLOAD=1` / `__GLX_VENDOR_LIBRARY_NAME=nvidia`), when the
+`gpuRenderNode` override points at an NVIDIA node, or when the render nodes
+can't be read and the driver is loaded. Overrides: `gpuProfile`
+(`auto`/`nvidia`/`default`) and `gpuRenderNode` (→ `--render-node-override`),
+each CLI > environment > config.json. The choice is logged once as `[gpu]`.
 
 `enable-features` / `enable-blink-features` are built by `buildSwitches()` and
 appended **once**, merged with any value already on the command line:

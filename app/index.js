@@ -1,10 +1,19 @@
+const fs = require('fs');
 const { app } = require('electron');
+const config = require('./config');
 const { buildSwitches, buildGpuSwitches } = require('./chromiumFlags');
+const { listRenderNodes, resolveRenderNode, chooseGpuProfile } = require('./gpuProfile');
 
 const isWayland = !!process.env.WAYLAND_DISPLAY;
 const isFlatpak = !!process.env.FLATPAK_ID;
 const gpuEnabled = !isFlatpak || !!process.env.WINDOWS_APP_ENABLE_GPU;
 let isNvidia = false;
+
+const renderNode = resolveRenderNode(config.gpuRenderNode);
+if (config.gpuRenderNode && !renderNode) {
+  console.warn(`[gpu] ignoring gpuRenderNode=${config.gpuRenderNode}: not a /dev/dri/renderD* node`);
+}
+if (renderNode && gpuEnabled) app.commandLine.appendSwitch('render-node-override', renderNode);
 
 if (isFlatpak) {
   // Flatpak: Wayland only. GPU disabled by default due to sandbox GPU driver
@@ -15,12 +24,20 @@ if (isFlatpak) {
     app.commandLine.appendSwitch('enable-unsafe-swiftshader');
   }
   // Wayland platform flags are set by the electron-wrapper script (useWaylandFlags: true)
+  console.info(`[gpu] flatpak, hardware acceleration ${gpuEnabled ? 'on' : 'off'}`);
 } else {
-  // Native: hardware GPU with NVIDIA-aware platform selection
-  isNvidia = (() => {
-    try { return require('fs').existsSync('/proc/driver/nvidia/version'); }
-    catch { return false; }
-  })();
+  // Native: the NVIDIA workaround only when Chromium actually renders on the
+  // NVIDIA GPU, not merely because the driver is loaded (hybrid laptops).
+  const { profile, reason } = chooseGpuProfile({
+    mode: config.gpuProfile,
+    nodes: listRenderNodes(),
+    renderNode,
+    realpath: fs.realpathSync,
+    env: process.env,
+    nvidiaDriverLoaded: fs.existsSync('/proc/driver/nvidia/version'),
+  });
+  isNvidia = profile === 'nvidia';
+  console.info(`[gpu] profile: ${profile} (${reason}), render node: ${renderNode || 'default'}`);
 
   buildGpuSwitches(isNvidia).forEach(sw => app.commandLine.appendSwitch(sw));
 
@@ -55,7 +72,6 @@ if (!app.requestSingleInstanceLock()) {
 }
 
 app.whenReady().then(async () => {
-  const config = require('./config');
   const { load } = require('./i18n');
   const { applyMenu } = require('./menus/appMenu');
   const { createMainWindow } = require('./mainAppWindow');

@@ -59,6 +59,8 @@ No in-app URL bar — configuration lives in `~/.config/windows-app-for-linux/co
 | `url` | `--url` | Explicit connection URL; overrides `cloudEnvironment` when set |
 | `userAgent` | `--user-agent` | Override the spoofed user-agent string |
 | `window.width` / `window.height` | — | Default window size |
+| `gpuProfile` | `--gpu-profile` | `auto` (default): use the NVIDIA workaround (XWayland + software compositing) only when Chromium renders on an NVIDIA GPU; `nvidia`: always; `default`: never. Also `WINDOWS_APP_GPU_PROFILE` |
+| `gpuRenderNode` | `--gpu-render-node` | DRM render node for Chromium (`/dev/dri/renderD*` or a symlink to one), e.g. to pick a GPU on a hybrid laptop. Also `WINDOWS_APP_RENDER_NODE` |
 
 The Settings window covers `cloudEnvironment`, the connection URL (only editable when the environment is set to Custom), window size, and a "Clear Cookies and Cache" button. Most changes take effect after restarting the app.
 
